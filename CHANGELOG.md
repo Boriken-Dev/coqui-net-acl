@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- `coqui-builder` is at revision fe34266.
 - The crate is `#![no_std]` with `alloc`, and builds for a bare target (`thumbv7em-none-eabi`) without default features; `std` is used only through the `serde` feature. No API change.
 
 ### Removed
