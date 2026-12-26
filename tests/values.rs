@@ -1,7 +1,7 @@
 //! The value types: thread-safe, and their text forms round-trip.
 
 use coqui_net_acl::{
-    Acl, AclDecision, Action, BindDecision, IpNet, Outcome, ParseError, PortRange, Rule,
+    Acl, AclDecision, Action, BindDecision, IpNet, Outcome, ParseError, PortRange, Rule, is_private,
 };
 
 fn assert_send_sync<T: Send + Sync>() {}
@@ -70,4 +70,60 @@ fn a_network_built_with_a_prefix_past_its_width_matches_as_a_host() {
     let host = IpNet::V6(1, 200);
     assert!(host.contains(core::net::Ipv6Addr::LOCALHOST.into()));
     assert!(!host.contains(core::net::Ipv6Addr::from(2u128).into()));
+}
+
+#[test]
+fn a_private_address_is_one_the_internet_does_not_route() {
+    for private in [
+        "127.0.0.1",
+        "127.255.255.255",
+        "10.0.0.0",
+        "10.255.255.255",
+        "172.16.0.0",
+        "172.31.255.255",
+        "192.168.0.0",
+        "192.168.255.255",
+        "169.254.0.1",
+        "100.64.0.0",
+        "100.127.255.255",
+        "::1",
+        "fc00::",
+        "fdff:ffff::1",
+        "fe80::",
+        "febf:ffff::1",
+        "::ffff:10.0.0.9",
+        "::ffff:127.0.0.1",
+        "::ffff:100.64.0.1",
+    ] {
+        assert!(is_private(private.parse().unwrap()), "{private}");
+    }
+    // The addresses beside each network, and those that name no host.
+    for public in [
+        "126.255.255.255",
+        "128.0.0.0",
+        "9.255.255.255",
+        "11.0.0.0",
+        "172.15.255.255",
+        "172.32.0.0",
+        "192.167.255.255",
+        "192.169.0.0",
+        "169.253.255.255",
+        "169.255.0.0",
+        "100.63.255.255",
+        "100.128.0.0",
+        "8.8.8.8",
+        "0.0.0.0",
+        "255.255.255.255",
+        "::",
+        "::2",
+        "fbff:ffff::1",
+        "fe00::",
+        "fe7f:ffff::1",
+        "fec0::",
+        "2001:4860:4860::8888",
+        "::ffff:8.8.8.8",
+        "::10.0.0.9",
+    ] {
+        assert!(!is_private(public.parse().unwrap()), "{public}");
+    }
 }
